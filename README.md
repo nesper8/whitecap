@@ -12,7 +12,7 @@ extraction. Delete selected entries with the toolbar's trash button or the
 Delete key, then confirm the action. Selecting a folder removes its contents
 recursively.
 
-Supported formats
+## Supported formats
 
 Formats that support editing and extraction:
 
@@ -92,8 +92,12 @@ supported, and individual entries are limited to 1 GiB.
 
 ## TO-DO
 
+### Functionality
+- [ ] Nested Archive support (archive inside another archive)
+
 ### UI
-- [ ] Make the address bar scrollable
+- [ ] Make the address bar scrollable instead of increasing the window size on archive with large paths
+- [ ] Replace the current file viewing model
 
 ### Read + Write Support
 - [ ] LHA and LZH archives

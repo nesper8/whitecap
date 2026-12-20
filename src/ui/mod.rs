@@ -8,6 +8,7 @@ mod actions;
 mod archive_contents;
 mod archive_row;
 mod archive_view;
+mod context_menu;
 mod drag_drop;
 mod drop_transport;
 mod helpers;

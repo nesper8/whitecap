@@ -2,6 +2,7 @@
 
 use adw::prelude::*;
 
+use crate::archive::ArchiveEntry;
 use crate::ui::state::SharedState;
 
 use super::archive_name;
@@ -26,27 +27,38 @@ pub(crate) fn connect_row_activation(
         else {
             return;
         };
-        let mut state_ref = state.borrow_mut();
-        let Some(entry) = state_ref.visible_entries.get(index) else {
+        let Some(entry) = state.borrow().visible_entries.get(index).cloned() else {
             return;
         };
-        if !entry.is_dir {
-            return;
-        }
-        let directory = entry.path.clone();
-        state_ref.current_directory = directory;
-        let archive_name = state_ref
+        open_directory(&entry, &state, &archive_list, &location_label, &up_button);
+    });
+}
+
+/// Navigates to an archive directory and redraws the visible contents.
+pub(crate) fn open_directory(
+    entry: &ArchiveEntry,
+    state: &SharedState,
+    list: &gtk::ListBox,
+    location_label: &gtk::Label,
+    up_button: &gtk::Button,
+) {
+    if !entry.is_dir {
+        return;
+    }
+    let archive_name = {
+        let mut state_ref = state.borrow_mut();
+        state_ref.current_directory = entry.path.clone();
+        state_ref
             .archive_path
             .as_deref()
             .map(archive_name::location_name)
-            .unwrap_or_else(|| "Archive".to_owned());
-        drop(state_ref);
-        super::render_directory::render_directory(
-            &state,
-            &archive_list,
-            &location_label,
-            &up_button,
-            &archive_name,
-        );
-    });
+            .unwrap_or_else(|| "Archive".to_owned())
+    };
+    super::render_directory::render_directory(
+        state,
+        list,
+        location_label,
+        up_button,
+        &archive_name,
+    );
 }

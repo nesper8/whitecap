@@ -13,7 +13,12 @@ entries. Drag selected entries from the list to a file manager for quick
 extraction. Delete selected entries with the toolbar's trash button or the
 Delete key, then confirm the action. Selecting a folder removes its contents
 recursively. The archive contents use a GNOME Files-style details view with
-aligned Name, Size, and Modified columns.
+aligned Name, Size, and Modified columns. Right-click an entry for its context
+menu: folders can be opened directly, while files can be opened or opened with
+another application after Whitecap extracts them to a temporary location. The
+Extract and Delete menu actions use the same selection-aware operations as the
+toolbar and keyboard shortcuts. Entry icons are chosen from the desktop's GIO
+content-type icons.
 
 ## Archive support
 

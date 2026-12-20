@@ -3,6 +3,7 @@
 use std::path::Path;
 
 use adw::prelude::*;
+use gtk::gio;
 
 use crate::archive::ArchiveEntry;
 
@@ -65,13 +66,7 @@ pub(super) fn archive_entry_row(
     line.set_margin_end(ROW_MARGIN);
     line.set_height_request(48);
 
-    let icon = gtk::Image::from_icon_name(if entry.is_dir {
-        "folder-symbolic"
-    } else {
-        "text-x-generic-symbolic"
-    });
-    icon.set_pixel_size(24);
-    icon.set_width_request(ICON_COLUMN_WIDTH);
+    let icon = entry_icon(entry);
     let name = gtk::Label::new(Some(
         Path::new(&entry.path)
             .file_name()
@@ -127,4 +122,22 @@ pub(super) fn archive_entry_row(
     });
     row.add_controller(drag_source);
     row
+}
+
+/// Creates the themed icon that best matches an archive entry's type.
+///
+/// Directories use the standard symbolic folder icon. Files are classified by
+/// GIO from their archive path so images, documents, audio, and compressed
+/// files get the same icons as the rest of the desktop.
+fn entry_icon(entry: &ArchiveEntry) -> gtk::Image {
+    let icon = if entry.is_dir {
+        gtk::Image::from_icon_name("folder-symbolic")
+    } else {
+        let (content_type, _) = gio::content_type_guess(Some(&entry.path), None::<&[u8]>);
+        let themed_icon = gio::content_type_get_icon(content_type.as_str());
+        gtk::Image::from_gicon(&themed_icon)
+    };
+    icon.set_pixel_size(24);
+    icon.set_width_request(ICON_COLUMN_WIDTH);
+    icon
 }

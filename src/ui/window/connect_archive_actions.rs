@@ -1,7 +1,7 @@
 //! Wires archive operations and drop targets to the constructed controls.
 
 use super::{build_archive_controls::ArchiveControls, build_header::HeaderWidgets};
-use crate::ui::{actions, archive_view, drag_drop, state::SharedState};
+use crate::ui::{actions, archive_view, context_menu, drag_drop, state::SharedState};
 
 /// Wires archive operations and drop targets to the constructed controls.
 #[allow(clippy::too_many_arguments)]
@@ -41,6 +41,14 @@ pub(super) fn connect_archive_actions(
     archive_view::connect_up_action(&controls.up_button, state, list, &controls.archive_label);
     archive_view::connect_row_activation(
         list,
+        state,
+        list,
+        &controls.archive_label,
+        &controls.up_button,
+    );
+    context_menu::connect_context_menu(
+        window,
+        overlay,
         state,
         list,
         &controls.archive_label,

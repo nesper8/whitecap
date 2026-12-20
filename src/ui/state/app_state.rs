@@ -21,4 +21,6 @@ pub(in crate::ui) struct AppState {
     pub(in crate::ui) load_generation: u64,
     /// Overlay used for recoverable operation messages.
     pub(in crate::ui) toast_overlay: Option<adw::ToastOverlay>,
+    /// Temporary directories kept alive while an extracted file is opened.
+    pub(in crate::ui) open_temp_dirs: Vec<tempfile::TempDir>,
 }

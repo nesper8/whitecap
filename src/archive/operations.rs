@@ -103,6 +103,16 @@ pub fn extract_with_password(
     let mut disk = DiskWriter::new().map_err(|error| map_archive_error_box(error, password))?;
     let mut extracted = 0;
 
+    // The UI can synthesize folder rows even when an archive omits explicit
+    // directory entries. Materialize those selected directories before copying
+    // descendants so drag-and-drop exports always contain the advertised URI.
+    for (selected_path, is_dir) in selected {
+        if *is_dir {
+            let relative = path::safe_relative_path(selected_path)?;
+            fs::create_dir_all(destination.join(relative))?;
+        }
+    }
+
     while let Some(entry) = reader
         .next_header()
         .map_err(|error| map_archive_error_box(error, password))?
@@ -409,6 +419,25 @@ mod tests {
         let entries = load(&archive_path).unwrap();
         assert!(entries.iter().any(|entry| entry.path == "folder/added.txt"));
         assert!(!entries.iter().any(|entry| entry.path == "added.txt"));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn extracts_synthetic_selected_directory() {
+        let root = temporary_directory();
+        let archive_path = root.join("sample.zip");
+        create_archive(&archive_path);
+
+        let destination = root.join("out");
+        extract_with_password(
+            &archive_path,
+            &destination,
+            &[("folder/missing".to_owned(), true)],
+            None,
+        )
+        .unwrap();
+
+        assert!(destination.join("folder/missing").is_dir());
         fs::remove_dir_all(root).unwrap();
     }
 

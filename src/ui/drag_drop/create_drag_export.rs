@@ -13,13 +13,11 @@ use crate::ui::{
 
 type DragSelection = (PathBuf, Vec<(String, bool)>, Option<String>);
 
-/// Creates drag data without extracting archive contents on the GTK main thread.
+/// Creates drag data after synchronously extracting the selected contents.
 ///
 /// The returned provider advertises the standard `text/uri-list` format. The
-/// archive is extracted on a worker thread immediately, and the provider waits
-/// asynchronously for that worker only when the receiving file manager asks
-/// for the URI list. This lets the drag cursor start moving immediately while
-/// still ensuring that every URI names a fully materialized local file.
+/// archive is extracted before the provider is returned. This ensures that
+/// file managers receive URIs that already exist instead of racing extraction.
 pub(crate) fn create_drag_export(
     state: &SharedState,
     list: &gtk::ListBox,
@@ -29,6 +27,22 @@ pub(crate) fn create_drag_export(
     let export_directory = tempfile::Builder::new()
         .prefix("whitecap-drag-")
         .tempdir()?;
+    archive::extract_with_password(
+        &archive_path,
+        export_directory.path(),
+        &selected,
+        password.as_deref(),
+    )?;
+    for (selected_path, _) in &selected {
+        let exported_path = export_directory.path().join(selected_path);
+        if !exported_path.exists() {
+            return Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                format!("Could not materialize dragged archive entry '{selected_path}'"),
+            )
+            .into());
+        }
+    }
     let uri_list = selected
         .iter()
         .map(|(path, _)| gio::File::for_path(export_directory.path().join(path)).uri())
@@ -37,7 +51,6 @@ pub(crate) fn create_drag_export(
         .join("\r\n")
         + "\r\n";
     let export = PendingDragExport::new(export_directory, uri_list.into_bytes());
-    PendingDragExport::start(&export, archive_path, selected, password);
     Ok(delayed_content_provider::content_provider(export))
 }
 

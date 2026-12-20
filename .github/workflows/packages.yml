@@ -25,6 +25,15 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Fetch pinned libarchive source
+        run: |
+          if [ ! -f vendor/libarchive/CMakeLists.txt ]; then
+            mkdir -p vendor
+            git clone --depth 1 --branch v3.8.11 \
+              https://github.com/libarchive/libarchive.git vendor/libarchive
+          fi
+          test -f vendor/libarchive/CMakeLists.txt
+
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
         with:

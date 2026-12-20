@@ -144,6 +144,15 @@ pub fn extract_with_password(
 
 /// Adds filesystem files or directories to a writable archive.
 pub fn add_files(archive_path: &Path, source_paths: &[PathBuf]) -> Result<usize, Box<dyn Error>> {
+    add_files_to_directory(archive_path, "", source_paths)
+}
+
+/// Adds filesystem files or directories below a directory inside a writable archive.
+pub fn add_files_to_directory(
+    archive_path: &Path,
+    destination_directory: &str,
+    source_paths: &[PathBuf],
+) -> Result<usize, Box<dyn Error>> {
     if source_paths.is_empty() {
         return Err(io::Error::new(io::ErrorKind::InvalidInput, "No files were dropped").into());
     }
@@ -151,6 +160,22 @@ pub fn add_files(archive_path: &Path, source_paths: &[PathBuf]) -> Result<usize,
     let format = WriterFormat::from_path(archive_path)?;
     let existing = load(archive_path)?;
     let mut additions = sources::collect_sources(source_paths)?;
+    if !destination_directory.is_empty() {
+        let destination = path::safe_relative_path(destination_directory)?;
+        let destination = path::normalize(&destination.to_string_lossy());
+        if !destination.is_empty() {
+            for addition in &mut additions {
+                addition.archive_path = if addition.is_dir {
+                    format!(
+                        "{destination}/{}/",
+                        addition.archive_path.trim_end_matches('/')
+                    )
+                } else {
+                    format!("{destination}/{}", addition.archive_path)
+                };
+            }
+        }
+    }
     sources::ensure_no_collisions(&existing, &additions)?;
     additions.retain(|entry| {
         !entry.is_dir
@@ -364,6 +389,26 @@ mod tests {
                 .iter()
                 .any(|entry| entry.path == "folder/hello.txt")
         );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn adds_files_below_the_selected_archive_directory() {
+        let root = temporary_directory();
+        let archive_path = root.join("sample.zip");
+        create_archive(&archive_path);
+
+        let source = root.join("added.txt");
+        fs::write(&source, b"added").unwrap();
+        assert_eq!(
+            add_files_to_directory(&archive_path, "folder", std::slice::from_ref(&source),)
+                .unwrap(),
+            1
+        );
+
+        let entries = load(&archive_path).unwrap();
+        assert!(entries.iter().any(|entry| entry.path == "folder/added.txt"));
+        assert!(!entries.iter().any(|entry| entry.path == "added.txt"));
         fs::remove_dir_all(root).unwrap();
     }
 

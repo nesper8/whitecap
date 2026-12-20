@@ -13,4 +13,3 @@ pub(super) use connect_row_activation::{connect_row_activation, open_directory};
 pub(super) use connect_up_action::connect_up_action;
 pub(super) use open_archive::open_archive;
 pub(super) use refresh_archive::refresh_archive;
-pub(super) use show_archive::show_archive;

@@ -27,6 +27,7 @@ pub(super) fn entries_in_directory(entries: &[ArchiveEntry], directory: &str) ->
                 path: child_path,
                 is_dir: true,
                 size: 0,
+                modified: None,
                 encrypted: false,
             });
         } else {
@@ -50,18 +51,21 @@ mod tests {
                 path: "project/src/main.rs".to_owned(),
                 is_dir: false,
                 size: 120,
+                modified: None,
                 encrypted: false,
             },
             ArchiveEntry {
                 path: "project/README.md".to_owned(),
                 is_dir: false,
                 size: 80,
+                modified: None,
                 encrypted: false,
             },
             ArchiveEntry {
                 path: "LICENSE".to_owned(),
                 is_dir: false,
                 size: 40,
+                modified: None,
                 encrypted: false,
             },
         ];

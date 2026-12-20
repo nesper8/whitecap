@@ -44,6 +44,7 @@ mod tests {
             path: "readme.txt".to_owned(),
             is_dir: false,
             size: 10,
+            modified: None,
             encrypted: false,
         }];
         let additions = vec![SourceEntry {

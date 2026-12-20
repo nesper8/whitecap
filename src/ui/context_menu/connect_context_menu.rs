@@ -49,9 +49,10 @@ pub(in crate::ui) fn connect_context_menu(
                 return;
             };
 
-            let menu = menu::entry_menu(entry.is_dir);
-            let popover = gtk::PopoverMenu::from_model(Some(&menu));
+            let menu = menu::entry_menu_widget(entry.is_dir);
+            let popover = gtk::Popover::new();
             popover.set_has_arrow(false);
+            popover.set_child(Some(&menu));
             popover.set_parent(&list);
             popover.set_pointing_to(Some(&gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
 

@@ -1,40 +1,64 @@
 //! Builds the archive-entry context menu.
 
-use gtk::gio;
-use gtk::glib::variant::ToVariant;
+use gtk::prelude::*;
 
-pub(super) fn entry_menu(is_directory: bool) -> gio::Menu {
-    let menu = gio::Menu::new();
+/// Builds a content-sized context-menu widget without a scrolling viewport.
+pub(super) fn entry_menu_widget(is_directory: bool) -> gtk::Box {
+    let menu = gtk::Box::new(gtk::Orientation::Vertical, 0);
 
-    let open = gio::Menu::new();
-    append_item(&open, "Open", "row.open", None);
+    append_button(&menu, "Open", "row.open", None);
     if !is_directory {
-        append_item(&open, "Open With…", "row.open-with", None);
+        append_button(&menu, "Open With…", "row.open-with", None);
     }
-    menu.append_section(None, &open);
 
-    let archive = gio::Menu::new();
-    append_item(&archive, "Extract…", "row.extract", Some("<Primary>e"));
-    menu.append_section(None, &archive);
+    append_separator(&menu);
+    append_button(&menu, "Extract…", "row.extract", Some("Ctrl+E"));
 
-    let edit = gio::Menu::new();
-    append_item(&edit, "Cut", "row.cut", Some("<Primary>x"));
-    append_item(&edit, "Copy", "row.copy", Some("<Primary>c"));
-    append_item(&edit, "Paste", "row.paste", Some("<Primary>v"));
-    menu.append_section(None, &edit);
+    append_separator(&menu);
+    append_button(&menu, "Cut", "row.cut", Some("Ctrl+X"));
+    append_button(&menu, "Copy", "row.copy", Some("Ctrl+C"));
+    let paste = append_button(&menu, "Paste", "row.paste", Some("Ctrl+V"));
+    paste.set_sensitive(false);
 
-    let mutation = gio::Menu::new();
-    append_item(&mutation, "Rename…", "row.rename", Some("F2"));
-    append_item(&mutation, "Delete", "row.delete", None);
-    menu.append_section(None, &mutation);
+    append_separator(&menu);
+    append_button(&menu, "Rename…", "row.rename", Some("F2"));
+    append_button(&menu, "Delete", "row.delete", None);
 
     menu
 }
 
-fn append_item(menu: &gio::Menu, label: &str, action: &str, accelerator: Option<&str>) {
-    let item = gio::MenuItem::new(Some(label), Some(action));
+fn append_separator(menu: &gtk::Box) {
+    menu.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
+}
+
+fn append_button(
+    menu: &gtk::Box,
+    label: &str,
+    action_name: &str,
+    accelerator: Option<&str>,
+) -> gtk::Button {
+    let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+    row.set_hexpand(true);
+
+    let name = gtk::Label::new(Some(label));
+    name.set_halign(gtk::Align::Start);
+    name.set_hexpand(true);
+    row.append(&name);
+
     if let Some(accelerator) = accelerator {
-        item.set_attribute_value("accel", Some(&accelerator.to_variant()));
+        let shortcut = gtk::Label::new(Some(accelerator));
+        shortcut.add_css_class("dim-label");
+        shortcut.set_halign(gtk::Align::End);
+        row.append(&shortcut);
     }
-    menu.append_item(&item);
+
+    let button = gtk::Button::builder()
+        .child(&row)
+        .hexpand(true)
+        .has_frame(false)
+        .build();
+    button.add_css_class("flat");
+    button.set_action_name(Some(action_name));
+    menu.append(&button);
+    button
 }

@@ -29,14 +29,37 @@ pub fn load_with_password(
     archive_path: &Path,
     password: Option<&str>,
 ) -> Result<Vec<ArchiveEntry>, Box<dyn Error>> {
+    load_with_password_progress(archive_path, password, |_, _| {})
+}
+
+/// Loads archive entries and reports the input bytes consumed while reading.
+///
+/// The callback receives the bytes consumed by libarchive and the archive's
+/// total file size. Reading is still performed incrementally, so callers can
+/// update progress without buffering archive contents in memory.
+pub fn load_with_password_progress<F>(
+    archive_path: &Path,
+    password: Option<&str>,
+    mut progress: F,
+) -> Result<Vec<ArchiveEntry>, Box<dyn Error>>
+where
+    F: FnMut(u64, u64),
+{
+    let total_bytes = fs::metadata(archive_path)
+        .map(|metadata| metadata.len())
+        .unwrap_or_default();
+    progress(0, total_bytes);
+
     let mut reader = ArchiveReader::open(archive_path, password)
         .map_err(|error| map_archive_error_box(error, password))?;
     let mut entries = Vec::new();
+    let mut buffer = [0_u8; 64 * 1024];
 
     while let Some(entry) = reader
         .next_header()
         .map_err(|error| map_archive_error_box(error, password))?
     {
+        progress(reader.bytes_read(), total_bytes);
         let raw_path = entry_path(entry);
         let (is_dir, size, modified, encrypted) = entry_metadata(entry);
         entries.push(ArchiveEntry {
@@ -46,11 +69,18 @@ pub fn load_with_password(
             modified,
             encrypted,
         });
-        reader
-            .skip_data()
-            .map_err(|error| map_archive_error_box(error, password))?;
+        loop {
+            let count = reader
+                .read_data(&mut buffer)
+                .map_err(|error| map_archive_error_box(error, password))?;
+            progress(reader.bytes_read(), total_bytes);
+            if count == 0 {
+                break;
+            }
+        }
     }
 
+    progress(total_bytes, total_bytes);
     Ok(entries)
 }
 
@@ -334,6 +364,25 @@ mod tests {
                 .iter()
                 .any(|entry| entry.path == "folder/hello.txt")
         );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn reports_archive_input_progress() {
+        let root = temporary_directory();
+        let archive_path = root.join("sample.zip");
+        create_archive(&archive_path);
+        let total_bytes = fs::metadata(&archive_path).unwrap().len();
+        let mut updates = Vec::new();
+
+        load_with_password_progress(&archive_path, None, |current, total| {
+            updates.push((current, total));
+        })
+        .unwrap();
+
+        assert_eq!(updates.first().copied(), Some((0, total_bytes)));
+        assert_eq!(updates.last().copied(), Some((total_bytes, total_bytes)));
+        assert!(updates.iter().any(|(current, _)| *current > 0));
         fs::remove_dir_all(root).unwrap();
     }
 

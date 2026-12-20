@@ -17,6 +17,7 @@ pub(crate) fn load_dropped_archive(
     archive_label: &gtk::Label,
     extract_button: &gtk::Button,
     up_button: &gtk::Button,
+    progress: &gtk::ProgressBar,
 ) {
     archive_view::open_archive(
         path,
@@ -29,5 +30,6 @@ pub(crate) fn load_dropped_archive(
         archive_label,
         extract_button,
         up_button,
+        progress,
     );
 }

@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 use adw::prelude::*;
+use gtk::glib;
 
 use super::{
     build_archive_controls::build_archive_controls, build_content_stack::build_content_stack,
@@ -34,27 +35,44 @@ pub(crate) fn build_window(app: &adw::Application, initial_archive: Option<PathB
     content.append(&controls.toolbar);
     content.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
 
-    let (stack, list) = build_content_stack(&controls.search);
+    let (stack, list, progress) = build_content_stack(&controls.search);
     content.append(&stack);
     overlay.set_child(Some(&content));
     window.set_content(Some(&overlay));
 
     connect_search_and_shortcuts(&window, &controls.search, &stack, &list);
-    connect_archive_actions(&window, &overlay, &state, &header, &controls, &stack, &list);
+    connect_archive_actions(
+        &window, &overlay, &state, &header, &controls, &stack, &list, &progress,
+    );
     window.present();
 
     if let Some(path) = initial_archive {
-        drag_drop::load_dropped_archive(
-            &path,
-            &window,
-            &overlay,
-            &state,
-            &list,
-            &stack,
-            &header.title,
-            &controls.archive_label,
-            &header.extract_button,
-            &controls.up_button,
-        );
+        glib::idle_add_local_once({
+            let window = window.clone();
+            let overlay = overlay.clone();
+            let state = state.clone();
+            let list = list.clone();
+            let stack = stack.clone();
+            let title = header.title.clone();
+            let archive_label = controls.archive_label.clone();
+            let extract_button = header.extract_button.clone();
+            let up_button = controls.up_button.clone();
+            let progress = progress.clone();
+            move || {
+                drag_drop::load_dropped_archive(
+                    &path,
+                    &window,
+                    &overlay,
+                    &state,
+                    &list,
+                    &stack,
+                    &title,
+                    &archive_label,
+                    &extract_button,
+                    &up_button,
+                    &progress,
+                );
+            }
+        });
     }
 }

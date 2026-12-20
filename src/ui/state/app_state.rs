@@ -17,6 +17,8 @@ pub(in crate::ui) struct AppState {
     pub(in crate::ui) visible_entries: Vec<ArchiveEntry>,
     /// Normalized path of the directory currently displayed.
     pub(in crate::ui) current_directory: String,
+    /// Monotonically changing identifier for the latest archive load request.
+    pub(in crate::ui) load_generation: u64,
     /// Overlay used for recoverable operation messages.
     pub(in crate::ui) toast_overlay: Option<adw::ToastOverlay>,
 }

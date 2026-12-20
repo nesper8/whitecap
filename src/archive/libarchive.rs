@@ -175,6 +175,11 @@ impl ArchiveReader {
         Ok(count as usize)
     }
 
+    pub(crate) fn bytes_read(&self) -> u64 {
+        let bytes = unsafe { ffi::archive_filter_bytes(self.as_ptr(), -1) };
+        u64::try_from(bytes).unwrap_or_default()
+    }
+
     fn as_ptr(&self) -> *mut ffi::archive {
         self.archive.as_ptr()
     }

@@ -67,6 +67,7 @@ fn main() {
         "archive_read_support_format_all",
         "archive_read_add_passphrase",
         "archive_read_open_filename",
+        "archive_filter_bytes",
         "archive_read_next_header",
         "archive_read_data_skip",
         "archive_read_data",

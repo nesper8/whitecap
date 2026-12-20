@@ -3,7 +3,9 @@
 Whitecap is a GTK 4 and libadwaita archive browser for GNOME. It provides a
 File Roller-inspired window for opening, browsing archive contents by folder,
 searching the current folder, selecting, and extracting. Drop an archive onto
-the archive location bar to open it.
+the archive location bar to open it. The window is presented before archive
+contents are read; large archives load in the background with a progress bar
+showing the input bytes consumed.
 
 Double-click a folder to browse into it; use the up button to return to its
 parent. Press Ctrl+A while the contents list is focused to select all visible
@@ -41,8 +43,9 @@ when adding files. Archive rewrites use a sibling temporary file and replace
 the original only after the new archive has been completely written.
 
 Whitecap prompts for passwords when libarchive reports an encrypted archive or
-entry. A supplied password is kept in memory only while that archive is open;
-encrypted archive creation is not supported.
+entry, including while a background load is in progress. A supplied password
+is kept in memory only while that archive is open; encrypted archive creation
+is not supported.
 
 ## Build and run
 

@@ -18,6 +18,7 @@ pub(crate) fn connect_open_action(
     archive_label: &gtk::Label,
     extract_button: &gtk::Button,
     up_button: &gtk::Button,
+    progress: &gtk::ProgressBar,
 ) {
     button.connect_clicked({
         let window = window.clone();
@@ -29,6 +30,7 @@ pub(crate) fn connect_open_action(
         let archive_label = archive_label.clone();
         let extract_button = extract_button.clone();
         let up_button = up_button.clone();
+        let progress = progress.clone();
         move |_| {
             let dialog = gtk::FileDialog::new();
             dialog.set_title("Open Archive");
@@ -61,6 +63,7 @@ pub(crate) fn connect_open_action(
                 let archive_label = archive_label.clone();
                 let extract_button = extract_button.clone();
                 let up_button = up_button.clone();
+                let progress = progress.clone();
                 move |result| match result {
                     Ok(file) => {
                         if let Some(path) = file.path() {
@@ -75,6 +78,7 @@ pub(crate) fn connect_open_action(
                                 &archive_label,
                                 &extract_button,
                                 &up_button,
+                                &progress,
                             );
                         }
                     }

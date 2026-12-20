@@ -6,8 +6,10 @@ use crate::ui::archive_row::archive_column_header;
 
 const CONTENT_MARGIN: i32 = 8;
 
-/// Builds the welcome page and the list used to display archive contents.
-pub(super) fn build_content_stack(search: &gtk::SearchEntry) -> (gtk::Stack, gtk::ListBox) {
+/// Builds the welcome page, loading indicator, and archive contents list.
+pub(super) fn build_content_stack(
+    search: &gtk::SearchEntry,
+) -> (gtk::Stack, gtk::ListBox, gtk::ProgressBar) {
     let stack = gtk::Stack::new();
     stack.set_transition_type(gtk::StackTransitionType::Crossfade);
     stack.set_vexpand(true);
@@ -24,6 +26,21 @@ pub(super) fn build_content_stack(search: &gtk::SearchEntry) -> (gtk::Stack, gtk
         ))
         .build();
     stack.add_named(&welcome, Some("welcome"));
+
+    let loading_box = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    loading_box.set_hexpand(true);
+    loading_box.set_vexpand(true);
+    loading_box.set_halign(gtk::Align::Center);
+    loading_box.set_valign(gtk::Align::Center);
+    let loading_label = gtk::Label::new(Some("Loading archive…"));
+    loading_label.add_css_class("title-2");
+    let progress = gtk::ProgressBar::new();
+    progress.set_show_text(true);
+    progress.set_width_request(320);
+    progress.set_text(Some("Loading…"));
+    loading_box.append(&loading_label);
+    loading_box.append(&progress);
+    stack.add_named(&loading_box, Some("loading"));
 
     let list = gtk::ListBox::new();
     list.set_selection_mode(gtk::SelectionMode::Multiple);
@@ -58,5 +75,5 @@ pub(super) fn build_content_stack(search: &gtk::SearchEntry) -> (gtk::Stack, gtk
     contents.append(&scrolled);
     stack.add_named(&contents, Some("contents"));
 
-    (stack, list)
+    (stack, list, progress)
 }

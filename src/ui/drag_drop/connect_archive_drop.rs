@@ -20,6 +20,7 @@ pub(crate) fn connect_archive_drop(
     archive_label: &gtk::Label,
     extract_button: &gtk::Button,
     up_button: &gtk::Button,
+    progress: &gtk::ProgressBar,
 ) {
     let overlay = overlay.clone();
     let window = window.clone();
@@ -31,6 +32,7 @@ pub(crate) fn connect_archive_drop(
     let archive_label = archive_label.clone();
     let extract_button = extract_button.clone();
     let up_button = up_button.clone();
+    let progress = progress.clone();
     let handler: DropHandler = Rc::new(move |paths| {
         if let Some(path) = paths.first() {
             super::load_dropped_archive::load_dropped_archive(
@@ -44,6 +46,7 @@ pub(crate) fn connect_archive_drop(
                 &archive_label,
                 &extract_button,
                 &up_button,
+                &progress,
             );
         }
     });

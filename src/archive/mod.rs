@@ -20,7 +20,7 @@ mod sources;
 pub use entry::ArchiveEntry;
 pub use operations::{
     add_files, delete_entries, extract_with_password, load, load_with_password,
-    supports_modification,
+    load_with_password_progress, supports_modification,
 };
 pub use password::PasswordError;
 

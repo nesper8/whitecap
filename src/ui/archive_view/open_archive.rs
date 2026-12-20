@@ -17,6 +17,7 @@ pub(crate) fn open_archive(
     archive_label: &gtk::Label,
     extract_button: &gtk::Button,
     up_button: &gtk::Button,
+    progress: &gtk::ProgressBar,
 ) {
     super::load_archive::load_archive(
         path.to_path_buf(),
@@ -30,5 +31,6 @@ pub(crate) fn open_archive(
         archive_label.clone(),
         extract_button.clone(),
         up_button.clone(),
+        progress.clone(),
     );
 }

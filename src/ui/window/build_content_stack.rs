@@ -2,6 +2,8 @@
 
 use adw::prelude::*;
 
+use crate::ui::archive_row::archive_column_header;
+
 const CONTENT_MARGIN: i32 = 8;
 
 /// Builds the welcome page and the list used to display archive contents.
@@ -25,11 +27,8 @@ pub(super) fn build_content_stack(search: &gtk::SearchEntry) -> (gtk::Stack, gtk
     let list = gtk::ListBox::new();
     list.set_selection_mode(gtk::SelectionMode::Multiple);
     list.set_activate_on_single_click(false);
-    list.add_css_class("boxed-list");
-    list.set_margin_start(CONTENT_MARGIN);
-    list.set_margin_end(CONTENT_MARGIN);
-    list.set_margin_top(CONTENT_MARGIN);
-    list.set_margin_bottom(CONTENT_MARGIN);
+    list.set_show_separators(true);
+    list.set_vexpand(true);
     list.set_filter_func({
         let search = search.clone();
         move |row| {
@@ -50,7 +49,13 @@ pub(super) fn build_content_stack(search: &gtk::SearchEntry) -> (gtk::Stack, gtk
         .hscrollbar_policy(gtk::PolicyType::Never)
         .vexpand(true)
         .build();
-    stack.add_named(&scrolled, Some("contents"));
+    let contents = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    contents.set_margin_start(CONTENT_MARGIN);
+    contents.set_margin_end(CONTENT_MARGIN);
+    contents.append(&archive_column_header());
+    contents.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
+    contents.append(&scrolled);
+    stack.add_named(&contents, Some("contents"));
 
     (stack, list)
 }

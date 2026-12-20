@@ -1,5 +1,7 @@
 //! Shared toast and file-size presentation helpers.
 
+use gtk::glib;
+
 /// Shows a recoverable archive-operation error in the application overlay.
 pub(super) fn show_error(overlay: &adw::ToastOverlay, error: impl std::fmt::Display) {
     overlay.add_toast(adw::Toast::new(&format!(
@@ -26,4 +28,17 @@ pub(super) fn format_size(size: u64) -> String {
     } else {
         format!("{value:.1} {}", UNITS[unit])
     }
+}
+
+/// Formats an archive entry timestamp for the details view.
+pub(super) fn format_modified(modified: Option<i64>) -> String {
+    let Some(modified) = modified else {
+        return String::new();
+    };
+    let Ok(date) = glib::DateTime::from_unix_local(modified) else {
+        return String::new();
+    };
+    date.format("%Y-%m-%d %H:%M")
+        .map(|formatted| formatted.to_string())
+        .unwrap_or_default()
 }

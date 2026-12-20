@@ -8,9 +8,47 @@ use crate::archive::ArchiveEntry;
 
 use super::{
     drag_drop,
-    helpers::{format_size, show_error},
+    helpers::{format_modified, format_size, show_error},
     state::SharedState,
 };
+
+const ICON_COLUMN_WIDTH: i32 = 32;
+const SIZE_COLUMN_WIDTH: i32 = 120;
+const MODIFIED_COLUMN_WIDTH: i32 = 180;
+const ROW_MARGIN: i32 = 12;
+
+/// Builds the column labels used above the archive contents list.
+pub(super) fn archive_column_header() -> gtk::Box {
+    let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+    line.set_margin_start(ROW_MARGIN);
+    line.set_margin_end(ROW_MARGIN);
+    line.set_margin_top(6);
+    line.set_margin_bottom(6);
+
+    let icon_spacer = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    icon_spacer.set_width_request(ICON_COLUMN_WIDTH);
+    line.append(&icon_spacer);
+
+    let name = gtk::Label::new(Some("Name"));
+    name.set_xalign(0.0);
+    name.set_hexpand(true);
+    name.add_css_class("dim-label");
+    line.append(&name);
+
+    let size = gtk::Label::new(Some("Size"));
+    size.set_xalign(1.0);
+    size.set_width_request(SIZE_COLUMN_WIDTH);
+    size.add_css_class("dim-label");
+    line.append(&size);
+
+    let modified = gtk::Label::new(Some("Modified"));
+    modified.set_xalign(1.0);
+    modified.set_width_request(MODIFIED_COLUMN_WIDTH);
+    modified.add_css_class("dim-label");
+    line.append(&modified);
+
+    line
+}
 
 /// Builds a selectable row for one visible archive entry.
 pub(super) fn archive_entry_row(
@@ -21,17 +59,19 @@ pub(super) fn archive_entry_row(
 ) -> gtk::ListBoxRow {
     let row = gtk::ListBoxRow::new();
     row.set_widget_name(&format!("archive-entry-{index}"));
+    row.set_activatable(entry.is_dir);
     let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-    line.set_margin_start(12);
-    line.set_margin_end(12);
-    line.set_margin_top(8);
-    line.set_margin_bottom(8);
+    line.set_margin_start(ROW_MARGIN);
+    line.set_margin_end(ROW_MARGIN);
+    line.set_height_request(48);
 
     let icon = gtk::Image::from_icon_name(if entry.is_dir {
         "folder-symbolic"
     } else {
         "text-x-generic-symbolic"
     });
+    icon.set_pixel_size(24);
+    icon.set_width_request(ICON_COLUMN_WIDTH);
     let name = gtk::Label::new(Some(
         Path::new(&entry.path)
             .file_name()
@@ -47,10 +87,17 @@ pub(super) fn archive_entry_row(
         format_size(entry.size)
     };
     let size = gtk::Label::new(Some(&size_text));
+    size.set_xalign(1.0);
+    size.set_width_request(SIZE_COLUMN_WIDTH);
     size.add_css_class("dim-label");
+    let modified = gtk::Label::new(Some(&format_modified(entry.modified)));
+    modified.set_xalign(1.0);
+    modified.set_width_request(MODIFIED_COLUMN_WIDTH);
+    modified.add_css_class("dim-label");
     line.append(&icon);
     line.append(&name);
     line.append(&size);
+    line.append(&modified);
     row.set_child(Some(&line));
 
     let drag_source = gtk::DragSource::new();

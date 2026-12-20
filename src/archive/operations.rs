@@ -38,11 +38,12 @@ pub fn load_with_password(
         .map_err(|error| map_archive_error_box(error, password))?
     {
         let raw_path = entry_path(entry);
-        let (is_dir, size, encrypted) = entry_metadata(entry);
+        let (is_dir, size, modified, encrypted) = entry_metadata(entry);
         entries.push(ArchiveEntry {
             path: path::normalize(&raw_path),
             is_dir,
             size,
+            modified,
             encrypted,
         });
         reader

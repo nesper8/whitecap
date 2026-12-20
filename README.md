@@ -10,7 +10,8 @@ parent. Press Ctrl+A while the contents list is focused to select all visible
 entries. Drag selected entries from the list to a file manager for quick
 extraction. Delete selected entries with the toolbar's trash button or the
 Delete key, then confirm the action. Selecting a folder removes its contents
-recursively.
+recursively. The archive contents use a GNOME Files-style details view with
+aligned Name, Size, and Modified columns.
 
 ## Archive support
 
@@ -104,4 +105,3 @@ extraction, and mutation.
 
 ### UI
 - [ ] Make the address bar scrollable instead of increasing the window size on archive with large paths
-- [ ] Replace the current file viewing model

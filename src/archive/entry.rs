@@ -9,6 +9,8 @@ pub struct ArchiveEntry {
     pub is_dir: bool,
     /// Uncompressed size in bytes, when provided by the archive format.
     pub size: u64,
+    /// Modification time as Unix seconds, when provided by the archive format.
+    pub modified: Option<i64>,
     /// Whether this entry is encrypted or belongs to an encrypted archive.
     pub encrypted: bool,
 }

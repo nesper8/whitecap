@@ -410,13 +410,19 @@ pub(crate) fn entry_path(entry: EntryPtr) -> String {
     }
 }
 
-pub(crate) fn entry_metadata(entry: EntryPtr) -> (bool, u64, bool) {
+pub(crate) fn entry_metadata(entry: EntryPtr) -> (bool, u64, Option<i64>, bool) {
     unsafe {
         let filetype = ffi::archive_entry_filetype(entry) as u32;
         let size = ffi::archive_entry_size(entry);
+        let modified = if ffi::archive_entry_mtime_is_set(entry) != 0 {
+            Some(ffi::archive_entry_mtime(entry))
+        } else {
+            None
+        };
         (
             filetype & AE_IFMT == AE_IFDIR,
             u64::try_from(size).unwrap_or_default(),
+            modified,
             ffi::archive_entry_is_encrypted(entry) != 0,
         )
     }

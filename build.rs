@@ -94,6 +94,8 @@ fn main() {
         "archive_entry_pathname_utf8",
         "archive_entry_filetype",
         "archive_entry_size",
+        "archive_entry_mtime",
+        "archive_entry_mtime_is_set",
         "archive_entry_is_encrypted",
         "archive_entry_set_pathname_utf8",
         "archive_entry_set_filetype",

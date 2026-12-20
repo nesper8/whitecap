@@ -1,92 +1,358 @@
-//! Public archive-operation dispatch and format-independent behavior.
+//! Public archive operations implemented through libarchive.
 
 use std::{
     error::Error,
-    io,
+    fs::{self, File},
+    io::{self, Read},
     path::{Path, PathBuf},
 };
 
-use super::{ArchiveEntry, ArchiveKind, archive_kind};
+use super::{
+    ArchiveEntry,
+    libarchive::{
+        ArchiveError, ArchiveReader, ArchiveWriter, DiskWriter, EntryPtr, WriterFormat,
+        entry_is_directory, entry_is_regular, entry_is_symlink, entry_metadata, entry_path,
+        new_entry, set_entry_path,
+    },
+    password::PasswordError,
+    path, rewrite,
+    sources::{self, SourceEntry},
+};
 
 /// Loads the entries in an archive that does not require a password.
-///
-/// This is equivalent to [`load_with_password`] with no password. Encrypted
-/// formats return [`super::PasswordError::Required`] when the archive cannot
-/// be inspected without credentials.
-pub fn load(path: &Path) -> Result<Vec<ArchiveEntry>, Box<dyn Error>> {
-    load_with_password(path, None)
+pub fn load(archive_path: &Path) -> Result<Vec<ArchiveEntry>, Box<dyn Error>> {
+    load_with_password(archive_path, None)
 }
 
 /// Loads archive entries using an optional password.
-///
-/// The returned paths are suitable for display and selection. This operation
-/// does not extract data and therefore does not create or modify files.
 pub fn load_with_password(
-    path: &Path,
+    archive_path: &Path,
     password: Option<&str>,
 ) -> Result<Vec<ArchiveEntry>, Box<dyn Error>> {
-    match archive_kind(path)? {
-        ArchiveKind::Zip => super::zip::load(path),
-        ArchiveKind::Tar(compression) => super::tar::load(path, compression),
-        ArchiveKind::SevenZip => super::sevenz::load_with_password(path, password),
-        ArchiveKind::Rar => super::rar::load_with_password(path, password),
-        ArchiveKind::FreeArc => super::freearc::load(path),
-        ArchiveKind::Ace => super::ace::load(path),
+    let mut reader = ArchiveReader::open(archive_path, password)
+        .map_err(|error| map_archive_error_box(error, password))?;
+    let mut entries = Vec::new();
+
+    while let Some(entry) = reader
+        .next_header()
+        .map_err(|error| map_archive_error_box(error, password))?
+    {
+        let raw_path = entry_path(entry);
+        let (is_dir, size, encrypted) = entry_metadata(entry);
+        entries.push(ArchiveEntry {
+            path: path::normalize(&raw_path),
+            is_dir,
+            size,
+            encrypted,
+        });
+        reader
+            .skip_data()
+            .map_err(|error| map_archive_error_box(error, password))?;
     }
+
+    Ok(entries)
 }
 
 /// Extracts all selected entries into `destination`.
 ///
-/// A selection item is a `(path, is_directory)` pair. An empty selection means
-/// the complete archive; selecting a directory includes its descendants.
-/// Implementations validate archive paths before writing them beneath the
-/// destination. The return value is the number of extracted entries.
+/// An empty selection means the complete archive; selecting a directory
+/// includes its descendants. Paths are validated before libarchive is allowed
+/// to write them, and libarchive's secure disk-extraction flags protect the
+/// destination from pre-existing symlinks and archive path traversal.
 pub fn extract_with_password(
     archive_path: &Path,
     destination: &Path,
     selected: &[(String, bool)],
     password: Option<&str>,
 ) -> Result<usize, Box<dyn Error>> {
-    match archive_kind(archive_path)? {
-        ArchiveKind::Zip => super::zip::extract(archive_path, destination, selected, password),
-        ArchiveKind::Tar(compression) => {
-            super::tar::extract(archive_path, destination, selected, compression)
+    fs::create_dir_all(destination)?;
+    let destination = fs::canonicalize(destination)?;
+    let mut reader = ArchiveReader::open(archive_path, password)
+        .map_err(|error| map_archive_error_box(error, password))?;
+    let mut disk = DiskWriter::new().map_err(|error| map_archive_error_box(error, password))?;
+    let mut extracted = 0;
+
+    while let Some(entry) = reader
+        .next_header()
+        .map_err(|error| map_archive_error_box(error, password))?
+    {
+        let raw_path = entry_path(entry);
+        let normalized = path::normalize(&raw_path);
+        let relative = path::safe_relative_path(&raw_path)?;
+
+        if !path::is_selected(&normalized, selected) {
+            reader
+                .skip_data()
+                .map_err(|error| map_archive_error_box(error, password))?;
+            continue;
         }
-        ArchiveKind::SevenZip => {
-            super::sevenz::extract(archive_path, destination, selected, password)
+        if !entry_is_directory(entry) && !entry_is_regular(entry) {
+            if entry_is_symlink(entry) {
+                return Err(io::Error::new(
+                    io::ErrorKind::Unsupported,
+                    format!("Refusing to extract symbolic link '{normalized}'"),
+                )
+                .into());
+            }
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                format!("Unsupported archive entry type for '{normalized}'"),
+            )
+            .into());
         }
-        ArchiveKind::Rar => super::rar::extract(archive_path, destination, selected, password),
-        ArchiveKind::FreeArc => super::freearc::extract(archive_path, destination, selected),
-        ArchiveKind::Ace => super::ace::extract(archive_path, destination, selected, password),
+
+        let output = destination.join(relative);
+        set_entry_path(entry, &output)?;
+        disk.extract(&mut reader, entry)
+            .map_err(|error| map_archive_error_box(error, password))?;
+        extracted += 1;
     }
+
+    Ok(extracted)
 }
 
-/// Adds filesystem files or directories to a modifiable archive.
-///
-/// Source directories retain their names and relative paths. Existing archive
-/// paths are never overwritten. ZIP, 7z, and TAR archives (including
-/// compressed TAR variants) support this operation; RAR, ACE, and FreeArc are
-/// intentionally read-only.
-pub fn add_files(archive_path: &Path, sources: &[PathBuf]) -> Result<usize, Box<dyn Error>> {
-    super::add::add_files(archive_path, sources)
+/// Adds filesystem files or directories to a writable archive.
+pub fn add_files(archive_path: &Path, source_paths: &[PathBuf]) -> Result<usize, Box<dyn Error>> {
+    if source_paths.is_empty() {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, "No files were dropped").into());
+    }
+
+    let format = WriterFormat::from_path(archive_path)?;
+    let existing = load(archive_path)?;
+    let mut additions = sources::collect_sources(source_paths)?;
+    sources::ensure_no_collisions(&existing, &additions)?;
+    additions.retain(|entry| {
+        !entry.is_dir
+            || !existing.iter().any(|existing| {
+                existing.is_dir
+                    && existing.path.trim_end_matches('/')
+                        == entry.archive_path.trim_end_matches('/')
+            })
+    });
+    let count = additions.len();
+    if count == 0 {
+        return Ok(0);
+    }
+
+    let temporary = rewrite::replacement_file(archive_path)?;
+    let mut reader = ArchiveReader::open(archive_path, None)
+        .map_err(|error| map_archive_error_box(error, None))?;
+    let mut writer = ArchiveWriter::open(temporary.path(), format)?;
+
+    while let Some(entry) = reader
+        .next_header()
+        .map_err(|error| map_archive_error_box(error, None))?
+    {
+        copy_entry(&mut reader, &mut writer, entry)?;
+    }
+    for addition in &additions {
+        write_source_entry(&mut writer, addition)?;
+    }
+    writer.finish()?;
+    temporary.persist(archive_path)?;
+    Ok(count)
 }
 
-/// Reports whether the archive format supports Whitecap's mutation operations.
-///
-/// This checks the format inferred from the filename and does not inspect or
-/// modify the archive contents.
+/// Reports whether Whitecap's add/delete operations can rewrite this path.
 pub fn supports_modification(path: &Path) -> Result<bool, io::Error> {
-    Ok(archive_kind(path)?.supports_modification())
+    Ok(WriterFormat::from_path(path).is_ok())
 }
 
-/// Removes selected entries from a modifiable archive.
-///
-/// Directory selections are recursive. The operation rebuilds the archive as
-/// needed and returns the number of removed entries. It returns an error when
-/// no selection is supplied or when the selected entries do not exist.
+/// Removes selected entries from a writable archive.
 pub fn delete_entries(
     archive_path: &Path,
     selected: &[(String, bool)],
 ) -> Result<usize, Box<dyn Error>> {
-    super::delete::delete_entries(archive_path, selected)
+    if selected.is_empty() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "Select one or more archive entries to delete",
+        )
+        .into());
+    }
+
+    let format = WriterFormat::from_path(archive_path)?;
+    let temporary = rewrite::replacement_file(archive_path)?;
+    let mut reader = ArchiveReader::open(archive_path, None)
+        .map_err(|error| map_archive_error_box(error, None))?;
+    let mut writer = ArchiveWriter::open(temporary.path(), format)?;
+    let mut deleted = 0;
+
+    while let Some(entry) = reader
+        .next_header()
+        .map_err(|error| map_archive_error_box(error, None))?
+    {
+        let entry_path = path::normalize(&entry_path(entry));
+        if path::is_selected(&entry_path, selected) {
+            reader
+                .skip_data()
+                .map_err(|error| map_archive_error_box(error, None))?;
+            deleted += 1;
+        } else {
+            copy_entry(&mut reader, &mut writer, entry)?;
+        }
+    }
+
+    if deleted == 0 {
+        return Err(io::Error::new(
+            io::ErrorKind::NotFound,
+            "None of the selected entries were found in the archive",
+        )
+        .into());
+    }
+    writer.finish()?;
+    temporary.persist(archive_path)?;
+    Ok(deleted)
+}
+
+fn copy_entry(
+    reader: &mut ArchiveReader,
+    writer: &mut ArchiveWriter,
+    entry: EntryPtr,
+) -> Result<(), Box<dyn Error>> {
+    writer.write_header(entry)?;
+    if entry_is_regular(entry) {
+        let mut buffer = [0_u8; 64 * 1024];
+        loop {
+            let count = reader.read_data(&mut buffer)?;
+            if count == 0 {
+                break;
+            }
+            writer.write_data(&buffer[..count])?;
+        }
+    } else {
+        reader.skip_data()?;
+    }
+    writer.finish_entry()?;
+    Ok(())
+}
+
+fn write_source_entry(
+    writer: &mut ArchiveWriter,
+    source: &SourceEntry,
+) -> Result<(), Box<dyn Error>> {
+    let metadata = fs::metadata(&source.source)?;
+    let size = if source.is_dir { 0 } else { metadata.len() };
+    let entry = new_entry(&source.archive_path, source.is_dir, size)?;
+    let result: Result<(), Box<dyn Error>> = (|| {
+        writer.write_header(entry)?;
+        if !source.is_dir {
+            let mut file = File::open(&source.source)?;
+            let mut buffer = [0_u8; 64 * 1024];
+            loop {
+                let count = file.read(&mut buffer)?;
+                if count == 0 {
+                    break;
+                }
+                writer.write_data(&buffer[..count])?;
+            }
+        }
+        writer.finish_entry()?;
+        Ok(())
+    })();
+    super::libarchive::free_entry(entry);
+    result
+}
+
+fn map_archive_error_box(error: ArchiveError, password: Option<&str>) -> Box<dyn Error> {
+    if error.is_password_related() {
+        if password.is_some() {
+            PasswordError::Invalid.into()
+        } else {
+            PasswordError::Required.into()
+        }
+    } else {
+        error.into()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{fs, io::Write};
+
+    use super::*;
+    use crate::archive::temporary_directory;
+
+    fn create_archive(path: &Path) {
+        let mut writer = ArchiveWriter::open(path, WriterFormat::from_path(path).unwrap()).unwrap();
+        let entry = new_entry("folder/hello.txt", false, 5).unwrap();
+        writer.write_header(entry).unwrap();
+        writer.write_data(b"hello").unwrap();
+        writer.finish_entry().unwrap();
+        writer.finish().unwrap();
+        super::super::libarchive::free_entry(entry);
+    }
+
+    #[test]
+    fn lists_extracts_adds_and_deletes_with_libarchive() {
+        let root = temporary_directory();
+        let archive_path = root.join("sample.zip");
+        create_archive(&archive_path);
+
+        let entries = load(&archive_path).unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].path, "folder/hello.txt");
+
+        let destination = root.join("out");
+        assert_eq!(
+            extract_with_password(
+                &archive_path,
+                &destination,
+                &[("folder".to_owned(), true)],
+                None,
+            )
+            .unwrap(),
+            1
+        );
+        assert_eq!(
+            fs::read(destination.join("folder/hello.txt")).unwrap(),
+            b"hello"
+        );
+
+        let source = root.join("added.txt");
+        let mut file = fs::File::create(&source).unwrap();
+        file.write_all(b"added").unwrap();
+        assert_eq!(
+            add_files(&archive_path, std::slice::from_ref(&source)).unwrap(),
+            1
+        );
+        assert!(
+            load(&archive_path)
+                .unwrap()
+                .iter()
+                .any(|entry| entry.path == "added.txt")
+        );
+
+        assert_eq!(
+            delete_entries(&archive_path, &[("folder".to_owned(), true)]).unwrap(),
+            1
+        );
+        assert!(
+            !load(&archive_path)
+                .unwrap()
+                .iter()
+                .any(|entry| entry.path == "folder/hello.txt")
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn writes_each_supported_archive_format() {
+        for extension in ["zip", "7z", "tar", "tar.gz", "tar.bz2", "tar.xz", "tar.zst"] {
+            let root = temporary_directory();
+            let archive_path = root.join(format!("sample.{extension}"));
+            create_archive(&archive_path);
+            let entries = load(&archive_path).unwrap();
+            assert_eq!(entries.len(), 1, "{extension}");
+            assert_eq!(entries[0].path, "folder/hello.txt", "{extension}");
+            fs::remove_dir_all(root).unwrap();
+        }
+    }
+
+    #[test]
+    fn rejects_unsafe_extraction_paths() {
+        assert!(super::super::path::safe_relative_path("../outside").is_err());
+        assert!(super::super::path::safe_relative_path("/outside").is_err());
+        assert!(super::super::path::safe_relative_path("C:/outside").is_err());
+    }
 }

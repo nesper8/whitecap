@@ -22,9 +22,22 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Fetch pinned libarchive source
+        run: |
+          if [ ! -f vendor/libarchive/CMakeLists.txt ]; then
+            mkdir -p vendor
+            git clone --depth 1 --branch v3.8.11 \
+              https://github.com/libarchive/libarchive.git vendor/libarchive
+          fi
+          test -f vendor/libarchive/CMakeLists.txt
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
 
       - name: Cache Cargo dependencies and build artifacts
         uses: Swatinem/rust-cache@v2
@@ -34,7 +47,10 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install --yes build-essential dpkg-dev libgtk-4-dev libadwaita-1-dev pkg-config rpm
+          sudo apt-get install --yes \
+            build-essential cmake dpkg-dev libgtk-4-dev libadwaita-1-dev \
+            libclang-dev libssl-dev libbz2-dev liblzma-dev libzstd-dev \
+            zlib1g-dev pkg-config rpm
 
       - name: Run tests
         run: cargo test --locked
@@ -149,6 +165,11 @@ jobs:
           Requires:       glibc
           Requires:       gtk4 >= 4.10.0
           Requires:       libadwaita >= 1.5.0
+          Requires:       zlib
+          Requires:       bzip2-libs
+          Requires:       xz-libs
+          Requires:       libzstd
+          Requires:       openssl-libs
           Requires:       desktop-file-utils
           Requires:       shared-mime-info
 

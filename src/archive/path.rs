@@ -1,17 +1,51 @@
-//! Normalizes archive paths and evaluates directory selections.
+//! Archive-path normalization, validation, and directory selection.
 
-use std::path::{Component, Path};
+use std::{io, path::PathBuf};
 
-/// Normalizes an archive path to relative, forward-slash-separated components.
+/// Normalizes an archive path for display and selection comparisons.
 pub(super) fn normalize(path: &str) -> String {
-    Path::new(path)
-        .components()
-        .filter_map(|component| match component {
-            Component::Normal(part) => Some(part.to_string_lossy().into_owned()),
-            _ => None,
-        })
+    path.replace('\\', "/")
+        .split('/')
+        .filter(|component| !component.is_empty() && *component != "." && *component != "..")
         .collect::<Vec<_>>()
         .join("/")
+}
+
+/// Converts a raw archive path to a safe relative filesystem path.
+pub(super) fn safe_relative_path(raw_path: &str) -> Result<PathBuf, io::Error> {
+    let path = raw_path.replace('\\', "/");
+    if path.starts_with('/')
+        || path.starts_with("//")
+        || (path.len() >= 2
+            && path.as_bytes()[0].is_ascii_alphabetic()
+            && path.as_bytes()[1] == b':')
+    {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "Refusing to extract an absolute archive path",
+        ));
+    }
+
+    let mut relative = PathBuf::new();
+    for component in path.split('/') {
+        match component {
+            "" | "." => {}
+            ".." => {
+                return Err(io::Error::new(
+                    io::ErrorKind::PermissionDenied,
+                    "Refusing to extract an archive path containing '..'",
+                ));
+            }
+            component => relative.push(component),
+        }
+    }
+    if relative.as_os_str().is_empty() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "Archive entry has an empty path",
+        ));
+    }
+    Ok(relative)
 }
 
 /// Tests a path against file and recursive directory selections.
@@ -22,7 +56,6 @@ pub(super) fn is_selected(path: &str, selected: &[(String, bool)]) -> bool {
         })
 }
 
-/// Returns whether `path` is a descendant of the selected directory.
 fn is_descendant(path: &str, directory: &str) -> bool {
     let directory = directory.trim_end_matches('/');
     path.strip_prefix(directory)

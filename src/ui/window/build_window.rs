@@ -5,10 +5,8 @@ use std::path::PathBuf;
 use adw::prelude::*;
 
 use super::{
-    build_archive_controls::build_archive_controls,
-    build_content_stack::build_content_stack,
-    build_header::build_header,
-    connect_archive_actions::connect_archive_actions,
+    build_archive_controls::build_archive_controls, build_content_stack::build_content_stack,
+    build_header::build_header, connect_archive_actions::connect_archive_actions,
     connect_search_and_shortcuts::connect_search_and_shortcuts,
 };
 use crate::ui::{drag_drop, state::SharedState};

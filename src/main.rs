@@ -2,7 +2,7 @@
 //!
 //! The application is split into two major subsystems:
 //!
-//! - [`archive`] provides format detection, listing, extraction, and the
+//! - [`archive`] provides libarchive-backed listing, extraction, and the
 //!   supported archive mutations.
 //! - [`ui`] owns the application lifecycle and the GTK presentation layer.
 

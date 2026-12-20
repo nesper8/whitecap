@@ -1,9 +1,6 @@
 //! Wires archive operations and drop targets to the constructed controls.
 
-use super::{
-    build_archive_controls::ArchiveControls,
-    build_header::HeaderWidgets,
-};
+use super::{build_archive_controls::ArchiveControls, build_header::HeaderWidgets};
 use crate::ui::{actions, archive_view, drag_drop, state::SharedState};
 
 /// Wires archive operations and drop targets to the constructed controls.
@@ -28,13 +25,7 @@ pub(super) fn connect_archive_actions(
         &header.extract_button,
         &controls.up_button,
     );
-    actions::connect_extract_action(
-        &header.extract_button,
-        window,
-        overlay,
-        state,
-        list,
-    );
+    actions::connect_extract_action(&header.extract_button, window, overlay, state, list);
     actions::connect_delete_action(
         &controls.delete_button,
         window,
@@ -44,12 +35,7 @@ pub(super) fn connect_archive_actions(
         &controls.archive_label,
         &controls.up_button,
     );
-    archive_view::connect_up_action(
-        &controls.up_button,
-        state,
-        list,
-        &controls.archive_label,
-    );
+    archive_view::connect_up_action(&controls.up_button, state, list, &controls.archive_label);
     archive_view::connect_row_activation(
         list,
         state,

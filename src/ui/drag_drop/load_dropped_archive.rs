@@ -5,6 +5,7 @@ use std::path::Path;
 use crate::ui::{archive_view, state::SharedState};
 
 /// Routes a dropped archive to the archive-view loading flow.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn load_dropped_archive(
     path: &Path,
     window: &adw::ApplicationWindow,

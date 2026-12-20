@@ -5,7 +5,11 @@ use gtk::{gio, glib};
 
 use crate::archive;
 
-use crate::ui::{archive_view, helpers::{show_error, show_warning}, state::SharedState};
+use crate::ui::{
+    archive_view,
+    helpers::{show_error, show_warning},
+    state::SharedState,
+};
 
 /// Connects the delete button and keyboard shortcut to archive deletion.
 pub fn connect_delete_action(
@@ -57,7 +61,7 @@ pub fn connect_delete_action(
                 Ok(false) => {
                     show_warning(
                         &overlay,
-                        "This archive format cannot be modified in Whitecap (RAR, ACE, and FreeArc).",
+                        "This archive format cannot be modified in Whitecap.",
                     );
                     return;
                 }

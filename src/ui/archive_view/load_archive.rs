@@ -3,11 +3,7 @@
 use std::path::PathBuf;
 
 use crate::archive;
-use crate::ui::{
-    helpers::show_error,
-    password_dialog::request_password,
-    state::SharedState,
-};
+use crate::ui::{helpers::show_error, password_dialog::request_password, state::SharedState};
 
 #[allow(clippy::too_many_arguments)]
 /// Loads archive entries and retries through the password dialog when needed.

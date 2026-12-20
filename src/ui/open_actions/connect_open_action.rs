@@ -3,13 +3,10 @@
 use adw::prelude::*;
 use gtk::gio;
 
-use crate::ui::{
-    archive_view,
-    helpers::show_error,
-    state::SharedState,
-};
+use crate::ui::{archive_view, helpers::show_error, state::SharedState};
 
 /// Connects the open button to the supported-archive file chooser.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn connect_open_action(
     button: &gtk::Button,
     window: &adw::ApplicationWindow,
@@ -38,8 +35,18 @@ pub(crate) fn connect_open_action(
             let filter = gtk::FileFilter::new();
             filter.set_name(Some("Supported archives"));
             for pattern in [
-                "*.zip", "*.tar", "*.tar.gz", "*.tgz", "*.tar.bz2", "*.tbz2", "*.tar.xz",
-                "*.txz", "*.tar.zst", "*.tzst", "*.7z", "*.rar", "*.arc", "*.ace",
+                "*.zip",
+                "*.tar",
+                "*.tar.gz",
+                "*.tgz",
+                "*.tar.bz2",
+                "*.tbz2",
+                "*.tar.xz",
+                "*.txz",
+                "*.tar.zst",
+                "*.tzst",
+                "*.7z",
+                "*.rar",
             ] {
                 filter.add_pattern(pattern);
             }

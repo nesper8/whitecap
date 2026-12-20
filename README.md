@@ -12,7 +12,11 @@ extraction. Delete selected entries with the toolbar's trash button or the
 Delete key, then confirm the action. Selecting a folder removes its contents
 recursively.
 
-## Supported formats
+## Archive support
+
+All archive reading, extraction, and rewriting is provided by the vendored
+libarchive **v3.8.11** release. The source is pinned to the upstream
+`v3.8.11` tag in `vendor/libarchive`; no rolling upstream branch is used.
 
 Formats that support editing and extraction:
 
@@ -20,23 +24,43 @@ Formats that support editing and extraction:
 - 7z
 - TAR, including gzip, bzip2, xz, and zstd compressed TAR archives
 
-Formats that support viewing and extraction only:
+Libarchive also provides read-only support for formats such as RAR4/RAR5,
+cpio, ar, ISO9660, LHA, CAB, XAR, and other formats enabled by the pinned
+release. ACE and FreeArc are not supported by libarchive and are not handled
+by Whitecap.
 
-- RAR4 and RAR5
-- ACE (`.ace`)
-- FreeArc (`.arc`; requires the `unarc` executable on `PATH`)
+The location bar prefixes read-only archives with a 🔒 padlock. When extracting
+from the Extract button, select one or more entries to extract only those
+items. Leave the selection empty to extract the full archive.
 
-The location bar prefixes read-only archives with a 🔒 padlock.
+Archive paths are normalized for display and selection. Extraction rejects
+absolute paths, drive-prefixed paths, `..` components, symbolic links, and
+unsupported filesystem entries. Existing archive entries are never overwritten
+when adding files. Archive rewrites use a sibling temporary file and replace
+the original only after the new archive has been completely written.
 
-When extracting from the Extract button, select one or more entries to extract
-only those items. Leave the selection empty to extract the full archive.
+Whitecap prompts for passwords when libarchive reports an encrypted archive or
+entry. A supplied password is kept in memory only while that archive is open;
+encrypted archive creation is not supported.
 
 ## Build and run
 
-Install Rust and the GTK 4/libadwaita development packages, then run:
+Install Rust, Git, CMake, Clang/libclang, the GTK 4/libadwaita development
+packages, and the compression/crypto development packages used by libarchive.
+Clone the repository with submodules so the pinned libarchive source is
+available:
 
 ```sh
+git clone --recurse-submodules https://github.com/nesper8/whitecap.git
+cd whitecap
 cargo run
+```
+
+Normal development and CI use the locked dependency graph:
+
+```sh
+cargo test --locked
+cargo build --release --locked
 ```
 
 ## Linux packages
@@ -46,49 +70,32 @@ requests, and manual runs. Successful builds on the default branch publish
 prereleases with the `.deb` and `.rpm` attached as separate release assets;
 pushing a `v*` tag publishes a versioned release. Pull requests and manual runs
 build the packages without publishing a release.
-The packages install Whitecap and its desktop launcher, and require GTK 4.10
-and libadwaita 1.5 or newer. They also register Whitecap for all supported
-archive MIME types in the file manager. FreeArc extraction additionally
-requires the separate `unarc` executable on `PATH`.
 
-When an archive is open, drop files or folders onto its contents to add them
-to ZIP, 7z, or TAR archives (including compressed TAR variants). Dropped
-folders keep their folder names and internal paths. Whitecap does not modify
-RAR, ACE, or FreeArc archives; dropping items onto those archives displays a
-warning. Deletion is also supported for ZIP, 7z, and TAR archives and their
-compressed variants; RAR, ACE, and FreeArc remain read-only and display a
-warning if deletion is attempted. Deleting entries rebuilds TAR archives and
-compressed TAR archives, so large archives can take time and require temporary
-disk space. Existing archive paths are not overwritten.
-Adding to ZIP stages a copy of the archive; adding to TAR rebuilds it, and
-adding to 7z recompresses its existing entries. Large archive updates can take
-time and require additional temporary disk space.
+The packages install Whitecap and its desktop launcher, and register the
+libarchive-supported ZIP, RAR, 7z, and TAR MIME types in the file manager.
 
-Whitecap prompts for passwords when opening encrypted-header 7z or RAR
-archives, and when extracting encrypted ZIP (ZipCrypto), 7z, RAR, or ACE
-entries. A supplied password is kept in memory only while that archive is
-open; encrypted archive creation is not supported. WinZip AES-encrypted ZIP
-entries and password-protected FreeArc archives are not currently supported.
+When an archive is open, drop files or folders onto its contents to add them to
+ZIP, 7z, or TAR archives (including compressed TAR variants). Dropped folders
+keep their folder names and internal paths. Deletion is also supported for
+those writable formats; other formats remain read-only. Deleting or adding to
+an archive rebuilds it, so large archive updates can take time and require
+additional temporary disk space.
 
 ## Project layout
 
 - `src/main.rs` starts the application.
-- `src/ui/` contains the GTK/libadwaita window, separate open/archive actions,
-  archive listing and row rendering, drag-and-drop handling, and shared UI
-  state.
-- `src/archive/mod.rs` exposes the archive API; `format.rs` detects formats
-  and `operations.rs` dispatches archive operations.
-- `src/archive/zip/`, `tar/`, `rar/`, `sevenz/`, `ace/`, and `freearc/` handle
-  their respective formats.
-- `src/archive/path.rs` contains shared archive-path and selection helpers.
+- `src/ui/` contains the GTK/libadwaita window, archive listing and row
+  rendering, action handling, and drag-and-drop integration.
+- `src/archive/` exposes the stable archive API and the libarchive facade,
+  including shared path, source-collection, collision, and rewrite helpers.
+- `vendor/libarchive/` is the upstream libarchive source pinned to `v3.8.11`.
+- `build.rs` builds the pinned C library and generates the small FFI surface
+  used by Whitecap.
 
-FreeArc archives use the separately installed `unarc` extractor at runtime.
-Whitecap does not bundle that executable; install a compatible FreeArc `unarc`
-build, such as [xredor/unarc](https://github.com/xredor/unarc), and make sure
-it is available on `PATH`.
-
-ACE support uses the `unarc-rs` library. Multi-volume ACE archives are not
-supported, and individual entries are limited to 1 GiB.
+The archive facade keeps archive operations independent of GTK so they remain
+testable. The existing UI layout and interaction flow remain intact while the
+implementation beneath them uses libarchive for archive management, viewing,
+extraction, and mutation.
 
 ## TO-DO
 
@@ -98,24 +105,3 @@ supported, and individual entries are limited to 1 GiB.
 ### UI
 - [ ] Make the address bar scrollable instead of increasing the window size on archive with large paths
 - [ ] Replace the current file viewing model
-
-### Read + Write Support
-- [ ] LHA and LZH archives
-- [ ] ZIPX archives (with support for bzip2, zstd, ppmd8, lzma and xz compressed entries)
-
-### Read-only support
-- [ ] ISO9660 CD-ROM images (with optional Rockridge or Joliet extensions)
-
-## RAR library notice
-
-RAR support uses `unrar-rs`, which includes the following UnRAR source-code
-terms:
-
-> UnRAR source code may be used in any software to handle RAR archives without
-> limitations free of charge, but cannot be used to develop RAR (WinRAR)
-> compatible archiver and to re-create RAR compression algorithm, which is
-> proprietary. Distribution of modified UnRAR source code in separate form or
-> as a part of other software is permitted, provided that full text of this
-> paragraph, starting from "UnRAR source code" words, is included in license,
-> or in documentation if license is not available, and in source code comments
-> of resulting package.

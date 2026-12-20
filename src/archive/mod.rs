@@ -1,33 +1,17 @@
-//! Archive inspection and mutation services used by the GTK interface.
+//! Archive services backed by the pinned libarchive release.
 //!
-//! Format-specific implementations are kept private to this module. Callers
-//! use the small API re-exported below, which keeps UI code independent of the
-//! archive library used for a particular format.
-//!
-//! Archive paths are normalized before they are shown in the UI or compared
-//! with a selection. Extraction implementations additionally validate paths
-//! before writing files so archive entries cannot escape the chosen
-//! destination directory.
+//! The UI depends only on the small API re-exported from this module. Reading,
+//! extraction, and archive rewrites all go through libarchive's C API, while
+//! this layer retains Whitecap's path normalization, selection semantics, and
+//! password error distinctions.
 
-mod ace;
-mod add;
-mod delete;
 mod entry;
-mod format;
-mod freearc;
+mod libarchive;
 mod operations;
 mod path;
 mod password;
-mod rar;
 mod rewrite;
-mod sevenz;
 mod sources;
-mod tar;
-mod zip;
-#[cfg(test)]
-mod test_support;
-
-use format::{ArchiveKind, archive_kind};
 
 pub use entry::ArchiveEntry;
 pub use operations::{
@@ -35,5 +19,9 @@ pub use operations::{
     supports_modification,
 };
 pub use password::PasswordError;
+
 #[cfg(test)]
 pub(super) use test_support::temporary_directory;
+
+#[cfg(test)]
+mod test_support;

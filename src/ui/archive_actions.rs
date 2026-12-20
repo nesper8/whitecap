@@ -57,7 +57,7 @@ pub fn connect_delete_action(
                 Ok(false) => {
                     show_warning(
                         &overlay,
-                        "This archive format cannot be modified in Whitecap (RAR, ACE, and FreeArc).",
+                        "This archive format cannot be modified in Whitecap.",
                     );
                     return;
                 }

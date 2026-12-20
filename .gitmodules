@@ -1,0 +1,4 @@
+[submodule "vendor/libarchive"]
+	path = vendor/libarchive
+	url = https://github.com/libarchive/libarchive.git
+	# The gitlink is pinned to the upstream v3.8.11 release commit.

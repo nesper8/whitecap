@@ -12,14 +12,6 @@
     <comment>7-Zip archive</comment>
     <glob pattern="*.7z"/>
   </mime-type>
-  <mime-type type="application/x-ace">
-    <comment>ACE archive</comment>
-    <glob pattern="*.ace"/>
-  </mime-type>
-  <mime-type type="application/x-freearc">
-    <comment>FreeArc archive</comment>
-    <glob pattern="*.arc"/>
-  </mime-type>
   <mime-type type="application/x-tar">
     <comment>TAR archive</comment>
     <glob pattern="*.tar"/>

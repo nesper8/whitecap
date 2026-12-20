@@ -39,7 +39,7 @@ pub(crate) fn connect_open_action(
             filter.set_name(Some("Supported archives"));
             for pattern in [
                 "*.zip", "*.tar", "*.tar.gz", "*.tgz", "*.tar.bz2", "*.tbz2", "*.tar.xz",
-                "*.txz", "*.tar.zst", "*.tzst", "*.7z", "*.rar", "*.arc", "*.ace",
+                "*.txz", "*.tar.zst", "*.tzst", "*.7z", "*.rar",
             ] {
                 filter.add_pattern(pattern);
             }

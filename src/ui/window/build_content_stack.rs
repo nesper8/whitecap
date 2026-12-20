@@ -19,7 +19,8 @@ pub(super) fn build_content_stack(search: &gtk::SearchEntry) -> (gtk::Stack, gtk
         .description(concat!(
             "Drop an archive onto the location bar to open it.\n\n",
             "Editing and extraction: ZIP, 7z, and TAR.\n",
-            "Viewing and extraction only: RAR and other libarchive formats."
+            "Viewing and extraction only: RAR, AR, CAB, CPIO, ISO9660, LHA,\n",
+            "mtree, WARC, XAR, RPM, and other libarchive formats."
         ))
         .build();
     stack.add_named(&welcome, Some("welcome"));

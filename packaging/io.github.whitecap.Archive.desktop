@@ -6,5 +6,5 @@ Icon=io.github.whitecap.Archive
 Terminal=false
 Type=Application
 Categories=Utility;Archiving;
-MimeType=application/zip;application/vnd.rar;application/x-7z-compressed;application/x-tar;application/x-compressed-tar;application/x-bzip2-compressed-tar;application/x-xz-compressed-tar;application/x-zstd-compressed-tar;
+MimeType=application/zip;application/vnd.rar;application/x-7z-compressed;application/x-archive;application/vnd.ms-cab-compressed;application/x-cpio;application/x-iso9660-image;application/x-lha;application/x-mtree;application/warc;application/x-xar;application/x-rpm;application/x-tar;application/x-compressed-tar;application/x-bzip2-compressed-tar;application/x-xz-compressed-tar;application/x-zstd-compressed-tar;
 StartupNotify=true

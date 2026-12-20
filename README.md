@@ -25,10 +25,10 @@ Formats that support editing and extraction:
 - 7z
 - TAR, including gzip, bzip2, xz, and zstd compressed TAR archives
 
-Libarchive also provides read-only support for formats such as RAR4/RAR5,
-cpio, ar, ISO9660, LHA, CAB, XAR, and other formats enabled by the pinned
-release. ACE and FreeArc are not supported by libarchive and are not handled
-by Whitecap.
+Libarchive also provides read-only support for RAR4/RAR5, AR, CAB, CPIO,
+ISO9660, LHA, mtree, WARC, XAR, and RPM packages, as well as other formats
+enabled by the pinned release. ACE and FreeArc are not supported by libarchive
+and are not handled by Whitecap.
 
 The location bar prefixes read-only archives with a 🔒 padlock. When extracting
 from the Extract button, select one or more entries to extract only those
@@ -73,7 +73,8 @@ pushing a `v*` tag publishes a versioned release. Pull requests and manual runs
 build the packages without publishing a release.
 
 The packages install Whitecap and its desktop launcher, and register the
-libarchive-supported ZIP, RAR, 7z, and TAR MIME types in the file manager.
+libarchive-supported ZIP, 7z, RAR, AR, CAB, CPIO, ISO9660, LHA, mtree, WARC,
+XAR, RPM, and TAR MIME types in the file manager.
 
 When an archive is open, drop files or folders onto its contents to add them to
 ZIP, 7z, or TAR archives (including compressed TAR variants). Dropped folders

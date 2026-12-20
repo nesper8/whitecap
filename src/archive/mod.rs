@@ -4,6 +4,10 @@
 //! extraction, and archive rewrites all go through libarchive's C API, while
 //! this layer retains Whitecap's path normalization, selection semantics, and
 //! password error distinctions.
+//!
+//! In addition to writable ZIP, 7z, and TAR archives, libarchive provides
+//! read-only support for RAR, AR, CAB, CPIO, ISO9660, LHA, mtree, WARC, XAR,
+//! RPM packages, and other formats enabled by the pinned release.
 
 mod entry;
 mod libarchive;

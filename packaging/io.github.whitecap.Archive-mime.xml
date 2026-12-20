@@ -12,6 +12,45 @@
     <comment>7-Zip archive</comment>
     <glob pattern="*.7z"/>
   </mime-type>
+  <mime-type type="application/x-archive">
+    <comment>AR archive</comment>
+    <glob pattern="*.a"/>
+    <glob pattern="*.ar"/>
+  </mime-type>
+  <mime-type type="application/vnd.ms-cab-compressed">
+    <comment>Cabinet archive</comment>
+    <glob pattern="*.cab"/>
+  </mime-type>
+  <mime-type type="application/x-cpio">
+    <comment>CPIO archive</comment>
+    <glob pattern="*.cpio"/>
+  </mime-type>
+  <mime-type type="application/x-iso9660-image">
+    <comment>ISO 9660 disk image</comment>
+    <glob pattern="*.iso"/>
+    <glob pattern="*.iso9660"/>
+  </mime-type>
+  <mime-type type="application/x-lha">
+    <comment>LHA archive</comment>
+    <glob pattern="*.lha"/>
+    <glob pattern="*.lzh"/>
+  </mime-type>
+  <mime-type type="application/x-mtree">
+    <comment>mtree archive</comment>
+    <glob pattern="*.mtree"/>
+  </mime-type>
+  <mime-type type="application/warc">
+    <comment>WARC archive</comment>
+    <glob pattern="*.warc"/>
+  </mime-type>
+  <mime-type type="application/x-xar">
+    <comment>XAR archive</comment>
+    <glob pattern="*.xar"/>
+  </mime-type>
+  <mime-type type="application/x-rpm">
+    <comment>RPM package</comment>
+    <glob pattern="*.rpm"/>
+  </mime-type>
   <mime-type type="application/x-tar">
     <comment>TAR archive</comment>
     <glob pattern="*.tar"/>

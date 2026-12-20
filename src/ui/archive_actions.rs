@@ -5,7 +5,11 @@ use gtk::{gio, glib};
 
 use crate::archive;
 
-use crate::ui::{archive_view, helpers::{show_error, show_warning}, state::SharedState};
+use crate::ui::{
+    archive_view,
+    helpers::{show_error, show_warning},
+    state::SharedState,
+};
 
 /// Connects the delete button and keyboard shortcut to archive deletion.
 pub fn connect_delete_action(

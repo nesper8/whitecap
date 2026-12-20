@@ -11,6 +11,7 @@ use crate::ui::{
 };
 
 /// Accepts files dropped on the contents view and adds them to the archive.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn connect_add_files_drop(
     contents: &impl gtk::prelude::IsA<gtk::Widget>,
     overlay: &adw::ToastOverlay,

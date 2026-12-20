@@ -3,8 +3,7 @@
 use std::{
     error::Error,
     ffi::{CStr, CString, NulError},
-    fmt,
-    io,
+    fmt, io,
     path::Path,
     ptr::{self, NonNull},
 };
@@ -14,7 +13,7 @@ use std::{
     non_camel_case_types,
     non_snake_case,
     non_upper_case_globals,
-    unnecessary_transmutes,
+    unnecessary_transmutes
 )]
 mod ffi {
     include!(concat!(env!("OUT_DIR"), "/libarchive_bindings.rs"));
@@ -102,12 +101,11 @@ pub(crate) struct ArchiveReader {
 
 impl ArchiveReader {
     pub(crate) fn open(path: &Path, password: Option<&str>) -> Result<Self, ArchiveError> {
-        let archive = NonNull::new(unsafe { ffi::archive_read_new() }).ok_or_else(|| {
-            ArchiveError {
+        let archive =
+            NonNull::new(unsafe { ffi::archive_read_new() }).ok_or_else(|| ArchiveError {
                 operation: "Creating archive reader",
                 message: "libarchive could not allocate a reader".to_owned(),
-            }
-        })?;
+            })?;
         let reader = Self { archive };
         reader.configure(path, password)?;
         Ok(reader)
@@ -205,12 +203,11 @@ pub(crate) struct DiskWriter {
 
 impl DiskWriter {
     pub(crate) fn new() -> Result<Self, ArchiveError> {
-        let archive = NonNull::new(unsafe { ffi::archive_write_disk_new() }).ok_or_else(|| {
-            ArchiveError {
+        let archive =
+            NonNull::new(unsafe { ffi::archive_write_disk_new() }).ok_or_else(|| ArchiveError {
                 operation: "Creating extraction writer",
                 message: "libarchive could not allocate a disk writer".to_owned(),
-            }
-        })?;
+            })?;
         let writer = Self { archive };
         let options = ARCHIVE_EXTRACT_PERM
             | ARCHIVE_EXTRACT_TIME
@@ -357,7 +354,8 @@ impl ArchiveWriter {
     }
 
     pub(crate) fn write_data(&mut self, data: &[u8]) -> Result<(), ArchiveError> {
-        let count = unsafe { ffi::archive_write_data(self.as_ptr(), data.as_ptr().cast(), data.len()) };
+        let count =
+            unsafe { ffi::archive_write_data(self.as_ptr(), data.as_ptr().cast(), data.len()) };
         if count < 0 || count as usize != data.len() {
             return Err(ArchiveError::from_archive(
                 self.as_ptr(),
@@ -444,11 +442,7 @@ pub(crate) fn set_entry_path(entry: EntryPtr, path: &Path) -> Result<(), io::Err
     Ok(())
 }
 
-pub(crate) fn new_entry(
-    path: &str,
-    is_directory: bool,
-    size: u64,
-) -> Result<EntryPtr, io::Error> {
+pub(crate) fn new_entry(path: &str, is_directory: bool, size: u64) -> Result<EntryPtr, io::Error> {
     let path = CString::new(path).map_err(|error| {
         io::Error::new(
             io::ErrorKind::InvalidInput,

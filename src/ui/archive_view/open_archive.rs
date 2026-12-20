@@ -5,6 +5,7 @@ use std::path::Path;
 use crate::ui::state::SharedState;
 
 /// Starts loading an archive and handles a possible password retry.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn open_archive(
     path: &Path,
     window: &adw::ApplicationWindow,

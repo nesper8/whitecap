@@ -8,8 +8,8 @@
 mod entry;
 mod libarchive;
 mod operations;
-mod path;
 mod password;
+mod path;
 mod rewrite;
 mod sources;
 

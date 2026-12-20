@@ -14,9 +14,8 @@ use super::{
         entry_is_directory, entry_is_regular, entry_is_symlink, entry_metadata, entry_path,
         new_entry, set_entry_path,
     },
-    path,
     password::PasswordError,
-    rewrite,
+    path, rewrite,
     sources::{self, SourceEntry},
 };
 
@@ -305,25 +304,35 @@ mod tests {
             .unwrap(),
             1
         );
-        assert_eq!(fs::read(destination.join("folder/hello.txt")).unwrap(), b"hello");
+        assert_eq!(
+            fs::read(destination.join("folder/hello.txt")).unwrap(),
+            b"hello"
+        );
 
         let source = root.join("added.txt");
         let mut file = fs::File::create(&source).unwrap();
         file.write_all(b"added").unwrap();
-        assert_eq!(add_files(&archive_path, std::slice::from_ref(&source)).unwrap(), 1);
-        assert!(load(&archive_path)
-            .unwrap()
-            .iter()
-            .any(|entry| entry.path == "added.txt"));
+        assert_eq!(
+            add_files(&archive_path, std::slice::from_ref(&source)).unwrap(),
+            1
+        );
+        assert!(
+            load(&archive_path)
+                .unwrap()
+                .iter()
+                .any(|entry| entry.path == "added.txt")
+        );
 
         assert_eq!(
             delete_entries(&archive_path, &[("folder".to_owned(), true)]).unwrap(),
             1
         );
-        assert!(!load(&archive_path)
-            .unwrap()
-            .iter()
-            .any(|entry| entry.path == "folder/hello.txt"));
+        assert!(
+            !load(&archive_path)
+                .unwrap()
+                .iter()
+                .any(|entry| entry.path == "folder/hello.txt")
+        );
         fs::remove_dir_all(root).unwrap();
     }
 

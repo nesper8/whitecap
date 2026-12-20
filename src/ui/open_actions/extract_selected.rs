@@ -4,6 +4,7 @@ use crate::archive;
 use crate::ui::{helpers::show_error, state::SharedState};
 
 /// Extracts the current selection or asks for a missing archive password.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn extract_selected(
     window: adw::ApplicationWindow,
     overlay: adw::ToastOverlay,

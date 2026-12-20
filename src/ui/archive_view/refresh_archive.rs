@@ -22,11 +22,5 @@ pub(crate) fn refresh_archive(
         .as_deref()
         .map(archive_name::location_name)
         .unwrap_or_else(|| "Archive".to_owned());
-    super::render_directory::render_directory(
-        state,
-        list,
-        archive_label,
-        up_button,
-        &archive_name,
-    );
+    super::render_directory::render_directory(state, list, archive_label, up_button, &archive_name);
 }

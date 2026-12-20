@@ -3,9 +3,7 @@
 use adw::prelude::*;
 
 use crate::ui::{
-    archive_contents::entries_in_directory,
-    archive_row::archive_entry_row,
-    state::SharedState,
+    archive_contents::entries_in_directory, archive_row::archive_entry_row, state::SharedState,
 };
 
 /// Rebuilds list rows and updates the location and parent-folder controls.

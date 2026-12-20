@@ -10,6 +10,7 @@ use crate::ui::state::SharedState;
 use super::{archive_name, render_directory::render_directory};
 
 /// Stores a loaded archive in shared state and renders its root directory.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn show_archive(
     path: &Path,
     entries: Vec<ArchiveEntry>,
@@ -32,13 +33,7 @@ pub(crate) fn show_archive(
         state.visible_entries.clear();
         state.current_directory.clear();
     }
-    render_directory(
-        state,
-        list,
-        archive_label,
-        up_button,
-        &location_name,
-    );
+    render_directory(state, list, archive_label, up_button, &location_name);
 
     title.set_text(&file_name);
     extract_button.set_sensitive(true);

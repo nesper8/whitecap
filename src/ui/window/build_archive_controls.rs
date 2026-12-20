@@ -34,7 +34,14 @@ pub(super) fn build_archive_controls() -> ArchiveControls {
     archive_label.set_xalign(0.0);
     archive_label.set_hexpand(true);
     archive_label.add_css_class("dim-label");
-    location_bar.append(&archive_label);
+    let location_scroller = gtk::ScrolledWindow::builder()
+        .hscrollbar_policy(gtk::PolicyType::Automatic)
+        .vscrollbar_policy(gtk::PolicyType::Never)
+        .propagate_natural_width(false)
+        .hexpand(true)
+        .child(&archive_label)
+        .build();
+    location_bar.append(&location_scroller);
     toolbar.append(&location_bar);
     toolbar.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
 

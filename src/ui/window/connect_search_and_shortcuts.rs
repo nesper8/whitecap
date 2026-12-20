@@ -25,19 +25,19 @@ pub(super) fn connect_search_and_shortcuts(
             let is_select_all = key
                 .name()
                 .is_some_and(|name| name.eq_ignore_ascii_case("a"));
-            if is_select_all && modifiers.contains(gdk::ModifierType::CONTROL_MASK) {
-                if stack.visible_child_name().as_deref() == Some("contents") {
-                    if let Some(focus) = gtk::prelude::GtkWindowExt::focus(&window) {
-                        if focus.is::<gtk::Editable>()
-                            || focus.ancestor(gtk::Editable::static_type()).is_some()
-                        {
-                            return glib::Propagation::Proceed;
-                        }
-                    }
-                    list.select_all();
-                    list.grab_focus();
-                    return glib::Propagation::Stop;
+            if is_select_all
+                && modifiers.contains(gdk::ModifierType::CONTROL_MASK)
+                && stack.visible_child_name().as_deref() == Some("contents")
+            {
+                if let Some(focus) = gtk::prelude::GtkWindowExt::focus(&window)
+                    && (focus.is::<gtk::Editable>()
+                        || focus.ancestor(gtk::Editable::static_type()).is_some())
+                {
+                    return glib::Propagation::Proceed;
                 }
+                list.select_all();
+                list.grab_focus();
+                return glib::Propagation::Stop;
             }
             glib::Propagation::Proceed
         }

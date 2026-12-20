@@ -8,6 +8,7 @@ use crate::ui::{
 };
 
 /// Accepts an archive dropped on the location bar and opens it.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn connect_archive_drop(
     address_bar: &impl gtk::prelude::IsA<gtk::Widget>,
     window: &adw::ApplicationWindow,

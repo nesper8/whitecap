@@ -14,13 +14,11 @@ pub(super) fn build_content_stack(search: &gtk::SearchEntry) -> (gtk::Stack, gtk
     let welcome = adw::StatusPage::builder()
         .icon_name("package-x-generic-symbolic")
         .title("Open an archive")
-        .description(
-            concat!(
-                "Drop an archive onto the location bar to open it.\n\n",
-                "Editing and extraction: ZIP, 7z, and TAR.\n",
-                "Viewing and extraction only: RAR and other libarchive formats."
-            ),
-        )
+        .description(concat!(
+            "Drop an archive onto the location bar to open it.\n\n",
+            "Editing and extraction: ZIP, 7z, and TAR.\n",
+            "Viewing and extraction only: RAR and other libarchive formats."
+        ))
         .build();
     stack.add_named(&welcome, Some("welcome"));
 

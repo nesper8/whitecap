@@ -1,4 +1,4 @@
-//! Whitecap is a GNOME archive browser built with GTK 4 and libadwaita.
+//! A GTK 4 and libadwaita archiver for GNOME
 //!
 //! The application is split into two major subsystems:
 //!

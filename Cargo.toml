@@ -2,7 +2,7 @@
 name = "whitecap"
 version = "2.1.4"
 edition = "2024"
-description = "A GTK 4 archive browser for GNOME"
+description = "A GTK 4 and libadwaita archiver for GNOME"
 license = "MIT"
 readme = "README.md"
 keywords = ["archive", "gtk", "gnome", "libadwaita"]

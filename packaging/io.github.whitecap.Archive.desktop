@@ -1,6 +1,6 @@
 [Desktop Entry]
 Name=Whitecap
-Comment=Browse and extract archives
+Comment=A GTK 4 and libadwaita archiver for GNOME
 Exec=whitecap %F
 Icon=io.github.whitecap.Archive
 Terminal=false

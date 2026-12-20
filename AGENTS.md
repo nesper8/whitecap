@@ -2,7 +2,7 @@
 
 ## Project overview
 
-Whitecap is a GTK 4 and libadwaita archive browser for GNOME. It is a Rust
+A GTK 4 and libadwaita archiver for GNOME. It is a Rust
 binary crate using edition 2024. The application has two main layers:
 
 - `src/archive/` contains format detection, archive listing, extraction,

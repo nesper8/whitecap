@@ -96,8 +96,8 @@ jobs:
 
           Package: whitecap
           Architecture: any
-          Description: GTK archive browser for GNOME
-           Browse and extract common archive formats with a GTK 4 and libadwaita interface.
+          Description: A GTK 4 and libadwaita archiver for GNOME
+           A GTK 4 and libadwaita archiver for GNOME
           EOF
           dependencies="$(
             cd "$shlibdeps_root"
@@ -112,8 +112,8 @@ jobs:
           Architecture: $ARCHITECTURE
           Maintainer: Whitecap contributors
           Depends: $dependencies, desktop-file-utils, shared-mime-info
-          Description: GTK archive browser for GNOME
-           Browse and extract common archive formats with a GTK 4 and libadwaita interface.
+          Description: A GTK 4 and libadwaita archiver for GNOME
+           A GTK 4 and libadwaita archiver for GNOME
           EOF
           cat > "$package_root/DEBIAN/postinst" <<'EOF'
           #!/bin/sh
@@ -179,7 +179,7 @@ jobs:
           Name:           whitecap
           Version:        %{version}
           Release:        1%{?dist}
-          Summary:        GTK archive browser for GNOME
+          Summary:        A GTK 4 and libadwaita archiver for GNOME
           License:        Unknown
           BuildArch:      x86_64
           Requires:       glibc

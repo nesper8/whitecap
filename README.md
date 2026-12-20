@@ -1,6 +1,6 @@
 # Whitecap
 
-Whitecap is a GTK 4 and libadwaita archive browser for GNOME. It provides a
+A GTK 4 and libadwaita archiver for GNOME. It provides a
 File Roller-inspired window for opening, browsing archive contents by folder,
 searching the current folder, selecting, and extracting. Drop an archive onto
 the archive location bar to open it. The window is presented before archive

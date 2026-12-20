@@ -33,6 +33,7 @@ pub(super) fn build_archive_controls() -> ArchiveControls {
     let archive_label = gtk::Label::new(Some("Drop an archive here, or open one."));
     archive_label.set_xalign(0.0);
     archive_label.set_hexpand(true);
+    archive_label.set_use_markup(true);
     archive_label.add_css_class("dim-label");
     let location_scroller = gtk::ScrolledWindow::builder()
         .hscrollbar_policy(gtk::PolicyType::Automatic)

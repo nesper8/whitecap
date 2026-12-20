@@ -39,6 +39,12 @@ pub(super) fn connect_archive_actions(
         &controls.up_button,
     );
     archive_view::connect_up_action(&controls.up_button, state, list, &controls.archive_label);
+    archive_view::connect_location_breadcrumb(
+        &controls.archive_label,
+        state,
+        list,
+        &controls.up_button,
+    );
     archive_view::connect_row_activation(
         list,
         state,

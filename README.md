@@ -103,6 +103,3 @@ extraction, and mutation.
 
 ### Functionality
 - [ ] Nested Archive support (archive inside another archive)
-
-### UI
-- [ ] Make the address bar scrollable instead of increasing the window size on archive with large paths

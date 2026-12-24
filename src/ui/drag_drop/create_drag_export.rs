@@ -1,9 +1,9 @@
 //! Creates deferred URI-list data for an outgoing GTK drag.
 
-use std::{error::Error, io, path::PathBuf};
+use std::{error::Error, io, path::PathBuf, time::Duration};
 
 use adw::prelude::*;
-use gtk::{gdk, gio};
+use gtk::{gdk, gio, glib};
 
 use crate::archive;
 use crate::ui::{
@@ -13,36 +13,21 @@ use crate::ui::{
 
 type DragSelection = (PathBuf, Vec<(String, bool)>, Option<String>);
 
-/// Creates drag data after synchronously extracting the selected contents.
+/// Creates drag data without extracting archive contents on the GTK main thread.
 ///
-/// The returned provider advertises the standard `text/uri-list` format. The
-/// archive is extracted before the provider is returned. This ensures that
-/// file managers receive URIs that already exist instead of racing extraction.
+/// The provider waits for background extraction before returning the URI list.
+/// Export files remain available briefly after the drag ends so a file manager
+/// can finish copying them after it receives the URI list.
 pub(crate) fn create_drag_export(
     state: &SharedState,
     list: &gtk::ListBox,
     dragged_index: usize,
 ) -> Result<gdk::ContentProvider, Box<dyn Error>> {
     let (archive_path, selected, password) = drag_selection(state, list, dragged_index)?;
+    let overlay = state.borrow().toast_overlay.clone();
     let export_directory = tempfile::Builder::new()
         .prefix("whitecap-drag-")
         .tempdir()?;
-    archive::extract_with_password(
-        &archive_path,
-        export_directory.path(),
-        &selected,
-        password.as_deref(),
-    )?;
-    for (selected_path, _) in &selected {
-        let exported_path = export_directory.path().join(selected_path);
-        if !exported_path.exists() {
-            return Err(io::Error::new(
-                io::ErrorKind::NotFound,
-                format!("Could not materialize dragged archive entry '{selected_path}'"),
-            )
-            .into());
-        }
-    }
     let uri_list = selected
         .iter()
         .map(|(path, _)| gio::File::for_path(export_directory.path().join(path)).uri())
@@ -51,7 +36,12 @@ pub(crate) fn create_drag_export(
         .join("\r\n")
         + "\r\n";
     let export = PendingDragExport::new(export_directory, uri_list.into_bytes());
-    Ok(delayed_content_provider::content_provider(export))
+    PendingDragExport::start(&export, archive_path, selected, password);
+
+    let keep_alive = export.clone();
+    glib::timeout_add_local_once(Duration::from_secs(10 * 60), move || drop(keep_alive));
+
+    Ok(delayed_content_provider::content_provider(export, overlay))
 }
 
 fn drag_selection(

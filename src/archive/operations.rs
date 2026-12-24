@@ -69,6 +69,16 @@ where
             modified,
             encrypted,
         });
+        // Directory records can carry metadata but no decompressible payload.
+        // Asking libarchive to read their data fails for some archives (for
+        // example, ZIPs with explicit folder entries), which makes opening a
+        // valid archive by drag-and-drop fail before its file rows are shown.
+        if is_dir {
+            reader
+                .skip_data()
+                .map_err(|error| map_archive_error_box(error, password))?;
+            continue;
+        }
         loop {
             let count = reader
                 .read_data(&mut buffer)
@@ -349,6 +359,21 @@ mod tests {
         super::super::libarchive::free_entry(entry);
     }
 
+    fn create_archive_with_directory_entry(path: &Path) {
+        let mut writer = ArchiveWriter::open(path, WriterFormat::from_path(path).unwrap()).unwrap();
+        let directory = new_entry("folder/", true, 0).unwrap();
+        writer.write_header(directory).unwrap();
+        writer.finish_entry().unwrap();
+        super::super::libarchive::free_entry(directory);
+
+        let file = new_entry("folder/hello.txt", false, 5).unwrap();
+        writer.write_header(file).unwrap();
+        writer.write_data(b"hello").unwrap();
+        writer.finish_entry().unwrap();
+        writer.finish().unwrap();
+        super::super::libarchive::free_entry(file);
+    }
+
     #[test]
     fn lists_extracts_adds_and_deletes_with_libarchive() {
         let root = temporary_directory();
@@ -442,6 +467,24 @@ mod tests {
     }
 
     #[test]
+    fn extracts_the_full_archive_when_selection_is_empty() {
+        let root = temporary_directory();
+        let archive_path = root.join("sample.zip");
+        create_archive(&archive_path);
+
+        let destination = root.join("out");
+        assert_eq!(
+            extract_with_password(&archive_path, &destination, &[], None).unwrap(),
+            1
+        );
+        assert_eq!(
+            fs::read(destination.join("folder/hello.txt")).unwrap(),
+            b"hello"
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn reports_archive_input_progress() {
         let root = temporary_directory();
         let archive_path = root.join("sample.zip");
@@ -457,6 +500,31 @@ mod tests {
         assert_eq!(updates.first().copied(), Some((0, total_bytes)));
         assert_eq!(updates.last().copied(), Some((total_bytes, total_bytes)));
         assert!(updates.iter().any(|(current, _)| *current > 0));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn loads_archives_with_explicit_directory_entries() {
+        let root = temporary_directory();
+        let archive_path = root.join("folder-entry.zip");
+        create_archive_with_directory_entry(&archive_path);
+
+        let entries = load(&archive_path).unwrap();
+        assert_eq!(entries.len(), 2);
+        assert!(entries[0].is_dir);
+        assert_eq!(entries[0].path, "folder");
+        assert_eq!(entries[1].path, "folder/hello.txt");
+
+        let destination = root.join("out");
+        assert_eq!(
+            extract_with_password(&archive_path, &destination, &[], None).unwrap(),
+            2
+        );
+        assert_eq!(
+            fs::read(destination.join("folder/hello.txt")).unwrap(),
+            b"hello"
+        );
+
         fs::remove_dir_all(root).unwrap();
     }
 

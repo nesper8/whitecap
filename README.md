@@ -111,3 +111,9 @@ extraction, and mutation.
 
 ### Functionality
 - [ ] Nested Archive support (archive inside another archive)
+- [ ] Proper ISO9660 support
+- [ ] Support for archives which contain symbollic links
+- [ ] Probable memory leak when trying to extract large archive
+
+### UI
+- [ ] Extraction progress
